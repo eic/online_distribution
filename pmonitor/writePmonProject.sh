@@ -155,6 +155,11 @@ EOF
 cat > "$projectname.sh" <<EOF
 #! /bin/bash
 
+# ROOT finds <pmonitor/pmonitor.h> and <Event/...> in \$ONLINE_MAIN/include
+if [ -n "\$ONLINE_MAIN" ] ; then
+    export ROOT_INCLUDE_PATH=\$ONLINE_MAIN/include\${ROOT_INCLUDE_PATH:+:\$ROOT_INCLUDE_PATH}
+fi
+
 FILE="\$1"
 
 if [ -z "\$FILE" ] ; then
