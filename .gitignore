@@ -16,3 +16,8 @@ missing
 # CMake build directories inside the source tree, as in the README
 # (build, build-eventlibraries, build-pmonitor)
 /build*/
+
+# copies of the headers for the ROOT dictionaries (Automake builds in the
+# source tree)
+dict-include/
+dict-include.stamp

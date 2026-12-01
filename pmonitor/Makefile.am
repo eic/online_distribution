@@ -20,7 +20,7 @@ noinst_HEADERS = $(LINKFILE)
 #ROOTCINT =  $(ROOTSYS)/bin/rootcint 
 ROOTCINT =  rootcint 
 
-AM_CPPFLAGS =  -I$(includedir) -isystem@ROOTINC@ @ROOTCFLAGS@
+AM_CPPFLAGS =  -Idict-include -I$(includedir) -isystem@ROOTINC@ @ROOTCFLAGS@
 
 lib_LTLIBRARIES = libpmonitor.la
 
@@ -68,8 +68,19 @@ pcmdir = $(libdir)
 nobase_dist_pcm_DATA = \
    pmonitor_Dict_rdict.pcm
 
-pmonitor_Dict.C: pmonitor.h pmonstate.h  $(LINKFILE)
-	$(ROOTCINT) -f $@ @CINTDEFS@ -c $(DEFAULT_INCLUDES) -I$(includedir) $^
+# The dictionary names its headers as programs include them,
+# pmonitor/pmonitor.h, so that ROOT finds them through <prefix>/include
+# alone once installed. It reads copies in dict-include/pmonitor for that:
+# rootcling records the shortest name under which it finds a header, and a
+# link would lead it back to the sources.
+dict-include.stamp: pmonitor.h pmonstate.h
+	rm -rf dict-include
+	mkdir -p dict-include/pmonitor
+	cp $(srcdir)/*.h dict-include/pmonitor/
+	touch $@
+
+pmonitor_Dict.C: dict-include.stamp pmonitor.h pmonstate.h  $(LINKFILE)
+	$(ROOTCINT) -f $@ @CINTDEFS@ -c -Idict-include $(DEFAULT_INCLUDES) -I$(includedir) pmonitor/pmonitor.h pmonitor/pmonstate.h $(srcdir)/$(LINKFILE)
 
 bin_SCRIPTS = writePmonProject.sh writePmonProject.pl
 
@@ -82,4 +93,5 @@ bin_SCRIPTS = writePmonProject.sh writePmonProject.pl
 clean-local:
 	rm -rf SunWS_cache
 	rm -f *Dict* $(BUILT_SOURCES) *.pcm
+	rm -rf dict-include dict-include.stamp
 

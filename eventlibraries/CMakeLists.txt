@@ -208,14 +208,34 @@ find_package(ROOT REQUIRED)
 # ROOT_GENERATE_DICTIONARY looks up headers via the current directory's
 # plain INCLUDE_DIRECTORIES property, not target_include_directories()
 # (the MODULE targets below don't exist yet at this point anyway).
-include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
+#
+# The dictionaries name their headers the way programs include them,
+# Event/Event.h, so that ROOT finds them through <prefix>/include alone once
+# installed. With plain Event.h, ROOT needs <prefix>/include/Event in
+# ROOT_INCLUDE_PATH, or else the build directory recorded in the dictionary,
+# which is gone after e.g. a Spack install ("Missing FileEntry for packet.h").
+# rootcling records the shortest name under which it finds a header, and
+# ROOT_GENERATE_DICTIONARY always puts this source directory on its include
+# path, so the dictionaries read copies of the headers in dict-include/Event
+# (a link would not do: rootcling follows it back to the sources).
+# configure_file copies again whenever a header changes.
+set(DICT_INCLUDE_DIR ${CMAKE_CURRENT_BINARY_DIR}/dict-include)
+file(GLOB EVENTLIB_ALL_HEADERS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
+foreach(h ${EVENTLIB_ALL_HEADERS})
+  configure_file(${h} ${DICT_INCLUDE_DIR}/Event/${h} COPYONLY)
+endforeach()
+configure_file(${IOSELECT_H} ${DICT_INCLUDE_DIR}/Event/ioselect.h COPYONLY)
+include_directories(${DICT_INCLUDE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 
+# Headers that others only include with "..." are listed first, so that
+# rootcling sees them under their Event/ name first (it keeps the first one).
 ROOT_GENERATE_DICTIONARY(msg_Dict
-  ioselect.h
-  msg_control.h
-  date_filter_msg_buffer.h
-  filter_msg_buffer.h
-  remote_msg_buffer.h
+  Event/msg_control.h
+  Event/msg_buffer.h
+  Event/filter_msg_buffer.h
+  Event/date_filter_msg_buffer.h
+  Event/filter_msg_buffer.h
+  Event/remote_msg_buffer.h
   LINKDEF msgLinkDef.h
   MODULE Rootmessage)
 
@@ -227,19 +247,18 @@ target_include_directories(Rootmessage PUBLIC
 target_link_libraries(Rootmessage PUBLIC message ROOT::Core)
 
 ROOT_GENERATE_DICTIONARY(event_Dict
-  ioselect.h
-  Event.h
-  Eventiterator.h
-  fileEventiterator.h
-  listEventiterator.h
-  oncsEventiterator.h
-  rcdaqEventiterator.h
-  packet.h
-  testEventiterator.h
-  eventReceiverClient.h
-  ROC_pool.h
-  h2gcroc3_10G_pool.h
-  caloroc1b_pool.h
+  Event/packet.h
+  Event/Event.h
+  Event/Eventiterator.h
+  Event/fileEventiterator.h
+  Event/listEventiterator.h
+  Event/oncsEventiterator.h
+  Event/rcdaqEventiterator.h
+  Event/testEventiterator.h
+  Event/eventReceiverClient.h
+  Event/ROC_pool.h
+  Event/h2gcroc3_10G_pool.h
+  Event/caloroc1b_pool.h
   LINKDEF eventLinkDef.h
   MODULE Event)
 

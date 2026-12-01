@@ -199,7 +199,7 @@ msgheaders = \
   remote_msg_buffer.h \
   strnstr.h
 
-AM_CPPFLAGS =  -I$(includedir)  -I@ROOTINC@
+AM_CPPFLAGS =  -Idict-include -I$(includedir)  -I@ROOTINC@
 
 noinst_HEADERS = \
   eventLinkDef.h \
@@ -339,13 +339,21 @@ libRootmessage_la_SOURCES = \
 #  msg_dict.C
 
 msg_Dict.C : \
+  dict-include.stamp \
   ioselect.h \
   msg_control.h \
   date_filter_msg_buffer.h \
   filter_msg_buffer.h \
   remote_msg_buffer.h \
   msgLinkDef.h
-	rootcint -f $@ @CINTDEFS@ -c $(DEFS) $(DEFAULT_INCLUDES) $(AM_CPPFLAGS) $^
+	rootcint -f $@ @CINTDEFS@ -c $(DEFS) $(DEFAULT_INCLUDES) $(AM_CPPFLAGS) \
+	  Event/msg_control.h \
+	  Event/msg_buffer.h \
+	  Event/filter_msg_buffer.h \
+	  Event/date_filter_msg_buffer.h \
+	  Event/filter_msg_buffer.h \
+	  Event/remote_msg_buffer.h \
+	  $(srcdir)/msgLinkDef.h
 
 libRootmessage_la_LIBADD = libmessage.la
 
@@ -364,6 +372,7 @@ endif
 
 
 event_Dict.C : \
+  dict-include.stamp \
   ioselect.h \
   Event.h  \
   Eventiterator.h \
@@ -378,7 +387,36 @@ event_Dict.C : \
   h2gcroc3_10G_pool.h \
   caloroc1b_pool.h \
   eventLinkDef.h
-	rootcint -f $@ @CINTDEFS@ -c $(DEFS) $(DEFAULT_INCLUDES) $(AM_CPPFLAGS) $^
+	rootcint -f $@ @CINTDEFS@ -c $(DEFS) $(DEFAULT_INCLUDES) $(AM_CPPFLAGS) \
+	  Event/packet.h \
+	  Event/Event.h \
+	  Event/Eventiterator.h \
+	  Event/fileEventiterator.h \
+	  Event/listEventiterator.h \
+	  Event/oncsEventiterator.h \
+	  Event/rcdaqEventiterator.h \
+	  Event/testEventiterator.h \
+	  Event/eventReceiverClient.h \
+	  Event/ROC_pool.h \
+	  Event/h2gcroc3_10G_pool.h \
+	  Event/caloroc1b_pool.h \
+	  $(srcdir)/eventLinkDef.h
+
+# The dictionaries name their headers as programs include them,
+# Event/Event.h, so that ROOT finds them through <prefix>/include alone
+# once installed. Headers that others only include with "..." are listed
+# first in the rootcint calls above, so that rootcint sees them under their
+# Event/ name first (it keeps the first one). With plain Event.h, ROOT needs <prefix>/include/Event in
+# ROOT_INCLUDE_PATH, or else the build directory recorded in the
+# dictionary. They read copies in dict-include/Event for that: rootcling
+# records the shortest name under which it finds a header, and a link
+# would lead it back to the sources.
+dict-include.stamp: $(pkginclude_HEADERS)
+	rm -rf dict-include
+	mkdir -p dict-include/Event
+	cp $(srcdir)/*.h dict-include/Event/
+	cp ioselect.h dict-include/Event/
+	touch $@
 
 
 %_Dict.C: %.h %LinkDef.h
@@ -392,6 +430,7 @@ event_Dict.C : \
 clean-local:
 	rm -rf SunWS_cache
 	rm -f *Dict* $(BUILT_SOURCES) *.pcm
+	rm -rf dict-include dict-include.stamp
 
 #if VXWORKS
 endif

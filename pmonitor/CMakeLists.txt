@@ -77,9 +77,20 @@ endif()
 # installed eventlibraries headers)
 include_directories(${EVENT_INCLUDE_DIR})
 
+# The dictionary names its headers as programs include them,
+# pmonitor/pmonitor.h, so that ROOT finds them through <prefix>/include
+# alone; it reads copies in dict-include/pmonitor for that (see the same
+# comment in eventlibraries/CMakeLists.txt).
+set(DICT_INCLUDE_DIR ${CMAKE_CURRENT_BINARY_DIR}/dict-include)
+file(GLOB PMONITOR_ALL_HEADERS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
+foreach(h ${PMONITOR_ALL_HEADERS})
+  configure_file(${h} ${DICT_INCLUDE_DIR}/pmonitor/${h} COPYONLY)
+endforeach()
+include_directories(${DICT_INCLUDE_DIR})
+
 ROOT_GENERATE_DICTIONARY(pmonitor_Dict
-  pmonitor.h
-  pmonstate.h
+  pmonitor/pmonitor.h
+  pmonitor/pmonstate.h
   LINKDEF pmonitorLinkDef.h
   MODULE pmonitor)
 
