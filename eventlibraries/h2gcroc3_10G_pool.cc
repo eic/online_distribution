@@ -311,6 +311,11 @@ long long h2gcroc3_10G_pool::lValue(const int wf, const int sample, const int ch
   return (long long) s->timestamp;
 }
 
+long long h2gcroc3_10G_pool::lValue(const int n, const char *what)
+{
+  return 0;
+}
+
 void h2gcroc3_10G_pool::dump(std::ostream &os)
 {
   int e = iValue(0, "NR_WF");

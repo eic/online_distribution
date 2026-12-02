@@ -136,6 +136,9 @@ public:
   // version find the virtual functions by their position, so new ones
   // go after all the existing ones.)
   virtual int iValue(const int wf, const int ch, const char *what) = 0;
+
+  // lValue(n, "TELEMETRY") etc. (added 2026-12, so also at the end)
+  virtual long long lValue(const int n, const char *what) = 0;
 };
 
 #endif

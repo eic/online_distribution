@@ -121,6 +121,7 @@ All pools:
 | `iValue(wf, ch, "SAMPLESIZE")`    | samples in waveform wf, channel ch   |
 | `iValue(wf, sample, ch)`          | the ADC value                        |
 | `iValue(wf, sample, ch, "what")`  | other per-sample values, see below   |
+| `lValue(n, "what")`               | format-specific, see below (0 if none) |
 | `dump(os)`                        | the waveforms on offer, as text      |
 
 Format 302 (`h2gcroc3_10G_pool`), as in the Packet:
@@ -148,6 +149,19 @@ Format 310 (`caloroc1b_pool`), as in the Packet:
 - `iValue(wf, "SAMPLESIZE")` is the longest of the links' waveforms wf;
   a shorter link reads back zeros past its end. `iValue(wf, ch,
   "SAMPLESIZE")` gives the samples of channel ch's link.
+- Trigger timestamps from the "Trigger Info" datagrams (link 0xff, firmware
+  since late 2026): `iValue(0, "TELEMETRY")` is how many are on offer, and
+  `lValue(n, "TELEMETRY")` the n-th, 48 bits of beam crossings (25 ns) and
+  8 bits of 1/256 crossing, as one number in units of 1/256 crossing. They
+  come with the waveforms decoded in the same go, and `next()` drops them
+  along with the waveforms, so each one is seen once. Older data have none.
+- Every datagram carries a 24-bit packet number from one counter in the
+  board, which START resets to 0. `iValue(0, "LOST_DATAGRAMS")` is the sum
+  of the gaps in that sequence, `iValue(0, "PKTNR_RESETS")` how often it
+  went backwards (e.g. data left over from the previous run). Unlike the
+  Packet, which only sees its own datagrams, the pool counts across Packet
+  boundaries, from the moment it was made - delete the pool at a run
+  change.
 
 As in the Packet, waveform `wf` is the wf-th waveform of each link. So that
 this pairing holds when the links run ahead of each other, a waveform is
@@ -171,7 +185,7 @@ have each length, Packet by Packet and from the pool.
 
 ## Adding a format
 
-Derive from `ROC_pool` and implement the `iValue` calls and `dump()`, plus
+Derive from `ROC_pool` and implement the `iValue` and `lValue` calls and `dump()`, plus
 the format-specific part:
 
 - `decode_datagram(d, nbytes)`: decode one datagram

@@ -26,6 +26,19 @@
 // Data Header (Specs bit 29 says that they are there). It is read with
 // lValue(wf, sample, ch), as in Packet_idh2gcroc3_10G.
 //
+// Since late 2026 the firmware also sends "Trigger Info" datagrams, marked
+// by link number 0xff. They carry a list of trigger timestamps, each 48
+// bits of beam crossings (BX, 25 ns) plus 8 bits of 1/256 BX. We keep
+// them as one 56-bit number in units of 1/256 BX, all datagrams of the
+// packet in order: iValue(0, "TELEMETRY") gives how many there are, and
+// lValue(n, "TELEMETRY") the n-th. Older data have none (0).
+//
+// Every datagram, data or trigger info, carries a 24-bit packet number
+// from one counter in the board, which START resets to 0. From the steps
+// between consecutive datagrams of the packet we count how many were lost
+// (LOST_DATAGRAMS) and how often the number went backwards (PKTNR_RESETS,
+// e.g. data left over from the previous run, released after the START).
+//
 // Reporting follows Packet_idh2gcroc3_10G's scheme: ask how many waveforms
 // were found (NR_WF), then iValue(wf, sample, channel [, what]) - channel
 // spans a single combined address space across all 12 links (link =
@@ -52,7 +65,13 @@ public:
   // "NR_WF"       - number of waveforms found, across all links (n ignored)
   // "SAMPLESIZE"  - number of samples in waveform n (the longest of the links)
   // "LINKPRESENT" - 1 if link n (0..11) produced any data, else 0
+  // "TELEMETRY"   - number of trigger timestamps in this packet (n ignored)
+  // "LOST_DATAGRAMS" - datagrams missing from the packet number sequence (n ignored)
+  // "PKTNR_RESETS"   - how often the packet number went backwards (n ignored)
   int    iValue(const int n, const char *what);
+
+  // "TELEMETRY" - the n-th trigger timestamp, in units of 1/256 BX
+  long long lValue(const int n, const char *what);
 
   // "SAMPLESIZE" - number of samples of waveform wf in channel ch. The
   // links are cut at different places at the Packet boundaries, so the
@@ -78,6 +97,7 @@ protected:
 
   int decode();
   int decode_packet( const unsigned int *payload, const unsigned int payload_words );
+  int decode_trigger_info( const unsigned int *payload, const unsigned int payload_words );
   void groupWaveforms();
 
   int is_decoded;
@@ -122,6 +142,14 @@ protected:
   int link_mask;   // bit i set if link i produced at least one frame
   int channels;    // NUM_CHANNELS_PER_LINK * (highest present link + 1)
   int nr_wf;       // max waveform count across all present links
+
+  // the trigger timestamps from the link 0xff datagrams, 1/256 BX units
+  std::vector<unsigned long long> trigger_ts;
+
+  static const unsigned int TRIGGER_INFO_LINK = 0xff;
+
+  int lost_datagrams;   // gaps in the datagrams' packet numbers
+  int pktnr_resets;     // backward steps of the packet number
 
   // within one waveform, consecutive frames step by +1 in the 16b
   // timestamp (signed, wraparound-safe); anything bigger starts a new

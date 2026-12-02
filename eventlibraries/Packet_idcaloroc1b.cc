@@ -14,6 +14,8 @@ Packet_idcaloroc1b::Packet_idcaloroc1b(subevtdata_ptr data)
   link_mask = 0;
   channels = 0;
   nr_wf = 0;
+  lost_datagrams = 0;
+  pktnr_resets = 0;
 }
 
 // decodes one captured UDP datagram, starting right after the
@@ -28,6 +30,8 @@ int Packet_idcaloroc1b::decode_packet( const unsigned int *payload, const unsign
   // decode_packet() is already bounded by payload_words from the caller) ---
   unsigned int w1   = payload[1];
   unsigned int link = w1 & 0xff;
+
+  if ( link == TRIGGER_INFO_LINK) return decode_trigger_info( payload, payload_words);
 
   if ( link >= NUM_LINKS) return 0;   // not one of our link channels - ignore
 
@@ -116,6 +120,26 @@ int Packet_idcaloroc1b::decode_packet( const unsigned int *payload, const unsign
   return 0;
 }
 
+// a "Trigger Info" datagram (link 0xff): after the 2 header words come
+// pairs of words, one per trigger. The first word has bit 31 set and the
+// timestamp bits 47:23 in its bits 24:0; the second has bit 31 clear,
+// the timestamp bits 22:0 in its bits 30:8, and 1/256 BX in bits 7:0.
+// Together that is one 56-bit number in units of 1/256 BX.
+int Packet_idcaloroc1b::decode_trigger_info( const unsigned int *payload, const unsigned int payload_words )
+{
+  for ( unsigned int idx = 2; idx + 1 < payload_words; idx += 2)
+    {
+      unsigned int msb = payload[idx];
+      unsigned int lsb = payload[idx+1];
+
+      if ( !(msb >> 31) || (lsb >> 31) ) break;   // out of step - give up on the rest
+
+      unsigned long long ts = ( (unsigned long long) (msb & 0x1ffffff) << 31) | (lsb & 0x7fffffff);
+      trigger_ts.push_back(ts);
+    }
+  return 0;
+}
+
 int Packet_idcaloroc1b::decode()
 {
   if (is_decoded) return 0;
@@ -125,6 +149,8 @@ int Packet_idcaloroc1b::decode()
 
   unsigned int current_index_words = 0;
   unsigned int total_words = (unsigned int) getDataLength();
+
+  int previous_pktnr = -1;
 
   while ( current_index_words + 2 <= total_words )
     {
@@ -146,6 +172,19 @@ int Packet_idcaloroc1b::decode()
       if ( current_index_words + 2 + payload_words > total_words)
 	{
 	  payload_words = total_words - current_index_words - 2;   // truncated, decode what we have
+	}
+
+      // the 24-bit packet number should step by 1 from one datagram to the next
+      if ( payload_words >= 2)
+	{
+	  int pktnr = payload[1] >> 8;
+	  if ( previous_pktnr >= 0)
+	    {
+	      unsigned int step = (pktnr - previous_pktnr) & 0xffffff;
+	      if ( step == 0 || step > 0x800000) pktnr_resets++;   // went backwards (or repeated)
+	      else lost_datagrams += step - 1;
+	    }
+	  previous_pktnr = pktnr;
 	}
 
       decode_packet( payload, payload_words );
@@ -250,6 +289,34 @@ int Packet_idcaloroc1b::iValue(const int n, const char *what)
       return (int) size;
     }
 
+  if ( strcmp(what,"TELEMETRY") == 0 )
+    {
+      return (int) trigger_ts.size();
+    }
+
+  if ( strcmp(what,"LOST_DATAGRAMS") == 0 )
+    {
+      return lost_datagrams;
+    }
+
+  if ( strcmp(what,"PKTNR_RESETS") == 0 )
+    {
+      return pktnr_resets;
+    }
+
+  return 0;
+}
+
+long long Packet_idcaloroc1b::lValue(const int n, const char *what)
+{
+  decode();
+
+  if ( strcmp(what,"TELEMETRY") == 0 )
+    {
+      if ( n < 0 || (unsigned int) n >= trigger_ts.size() ) return 0;
+      return (long long) trigger_ts[n];
+    }
+
   return 0;
 }
 
@@ -349,7 +416,26 @@ void Packet_idcaloroc1b::dump(std::ostream &os)
   os << " Link present:        ";
   for ( int link = 0; link < NUM_LINKS; link++)
     os << iValue(link, "LINKPRESENT") << " ";
-  os << endl << endl;
+  os << endl;
+
+  os << " Lost datagrams:      " << iValue(0, "LOST_DATAGRAMS") << endl;
+  os << " Packet nr resets:    " << iValue(0, "PKTNR_RESETS") << endl;
+
+  // the trigger timestamps, shown as BX (hex) and the 1/256 BX fraction
+  int ntrig = iValue(0, "TELEMETRY");
+  if ( ntrig)
+    {
+      os << " Trigger timestamps:  " << ntrig << " (BX.fraction/256)" << endl;
+      for ( int i = 0; i < ntrig; i++)
+	{
+	  long long t = lValue(i, "TELEMETRY");
+	  if ( i % 4 == 0) os << setw(6) << i << " |";
+	  os << "  0x" << hex << setw(12) << setfill('0') << (t >> 8) << setfill(' ') << dec
+	     << "." << setw(3) << (t & 0xff);
+	  if ( i % 4 == 3 || i == ntrig - 1) os << endl;
+	}
+    }
+  os << endl;
 
   for ( int w = 0; w < nwf; w++)
     {

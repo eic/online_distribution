@@ -13,6 +13,9 @@ caloroc1b_pool::caloroc1b_pool(const unsigned int low_mark, const unsigned int h
   _link_mask = 0;
   _channels = 0;
   _nr_offered = 0;
+  _previous_pktnr = -1;
+  _lost_datagrams = 0;
+  _pktnr_resets = 0;
 }
 
 // one datagram, starting after the marker/length (same as
@@ -22,7 +25,31 @@ int caloroc1b_pool::decode_datagram(const uint32_t *payload, const unsigned int 
   const unsigned int payload_words = nbytes / 4;
   if ( payload_words < 2) return 0;
 
+  // the 24-bit packet number should step by 1 from one datagram to the next
+  int pktnr = payload[1] >> 8;
+  if ( _previous_pktnr >= 0)
+    {
+      unsigned int step = (pktnr - _previous_pktnr) & 0xffffff;
+      if ( step == 0 || step > 0x800000) _pktnr_resets++;   // went backwards (or repeated)
+      else _lost_datagrams += step - 1;
+    }
+  _previous_pktnr = pktnr;
+
   unsigned int link = payload[1] & 0xff;
+
+  // trigger info: pairs of words, see Packet_idcaloroc1b::decode_trigger_info()
+  if ( link == TRIGGER_INFO_LINK)
+    {
+      for ( unsigned int idx = 2; idx + 1 < payload_words; idx += 2)
+	{
+	  unsigned int msb = payload[idx];
+	  unsigned int lsb = payload[idx+1];
+	  if ( !(msb >> 31) || (lsb >> 31) ) break;
+	  _trigger_ts.push_back( ( (unsigned long long) (msb & 0x1ffffff) << 31) | (lsb & 0x7fffffff) );
+	}
+      return 0;
+    }
+
   if ( link >= (unsigned int) NUM_LINKS) return 0;
 
   unsigned int idx = 2;
@@ -163,10 +190,12 @@ void caloroc1b_pool::drop_offer()
       c.erase(c.begin(), c.begin() + n);
     }
   _nr_offered = 0;
+  _trigger_ts.clear();
 }
 
 bool caloroc1b_pool::has_pending() const
 {
+  if ( !_trigger_ts.empty()) return true;
   for ( int link = 0; link < NUM_LINKS; link++)
     {
       if ( !_closed[link].empty() || !_open[link].samples.empty()) return true;
@@ -207,6 +236,34 @@ int caloroc1b_pool::iValue(const int n, const char *what)
 	    }
 	}
       return (int) size;
+    }
+
+  if ( strcmp(what, "TELEMETRY") == 0)
+    {
+      return (int) _trigger_ts.size();
+    }
+
+  if ( strcmp(what, "LOST_DATAGRAMS") == 0)
+    {
+      return (int) _lost_datagrams;
+    }
+
+  if ( strcmp(what, "PKTNR_RESETS") == 0)
+    {
+      return (int) _pktnr_resets;
+    }
+
+  return 0;
+}
+
+long long caloroc1b_pool::lValue(const int n, const char *what)
+{
+  decode();
+
+  if ( strcmp(what, "TELEMETRY") == 0)
+    {
+      if ( n < 0 || (unsigned int) n >= _trigger_ts.size()) return 0;
+      return (long long) _trigger_ts[n];
     }
 
   return 0;
@@ -284,7 +341,24 @@ void caloroc1b_pool::dump(std::ostream &os)
   os << " Number of Waveforms: " << nwf << endl;
   os << " Link present:        ";
   for ( int link = 0; link < NUM_LINKS; link++) os << iValue(link, "LINKPRESENT") << " ";
-  os << endl << endl;
+  os << endl;
+  os << " Lost datagrams:      " << iValue(0, "LOST_DATAGRAMS") << " (since the pool was made)" << endl;
+  os << " Packet nr resets:    " << iValue(0, "PKTNR_RESETS") << endl;
+
+  int ntrig = iValue(0, "TELEMETRY");
+  if ( ntrig)
+    {
+      os << " Trigger timestamps:  " << ntrig << " (BX.fraction/256)" << endl;
+      for ( int i = 0; i < ntrig; i++)
+	{
+	  long long t = lValue(i, "TELEMETRY");
+	  if ( i % 4 == 0) os << setw(6) << i << " |";
+	  os << "  0x" << hex << setw(12) << setfill('0') << (t >> 8) << setfill(' ') << dec
+	     << "." << setw(3) << (t & 0xff);
+	  if ( i % 4 == 3 || i == ntrig - 1) os << endl;
+	}
+    }
+  os << endl;
 
   for ( int w = 0; w < nwf; w++)
     {
