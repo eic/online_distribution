@@ -30,7 +30,7 @@ public:
   
 
 protected:
-  int decode ();
+  int decode_data ();
 
   int is_decoded;
   time_t tv_sec;

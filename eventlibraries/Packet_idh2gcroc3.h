@@ -26,7 +26,7 @@ public:
   void  dump ( OSTREAM& os = COUT);  
 
 protected:
-  int decode ();
+  int decode_data ();
   int decode_line (unsigned int *);
   int parse_timeline ();
   unsigned int u4swap(const unsigned int v);

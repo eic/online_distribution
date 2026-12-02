@@ -46,7 +46,7 @@ int Packet_idastrov1::decode_line( unsigned char *cp)
 }
 
 
-int Packet_idastrov1::decode()
+int Packet_idastrov1::decode_data()
 {
   //coutfl << " calling decode" << endl;
 
@@ -92,7 +92,7 @@ int Packet_idastrov1::decode()
 long long Packet_idastrov1::lValue(const int unit)
 {
 
-  decode();
+  decode_data();
 
   unsigned int un = unit; // the size() is unsigned
 
@@ -106,14 +106,14 @@ long long Packet_idastrov1::lValue(const int unit)
 int Packet_idastrov1::iValue(const int dummy)
 {
 
-  decode();
+  decode_data();
   return _TheSet.size();
 }
   
 int Packet_idastrov1::iValue(const int unit, const int field)
 {
 
-  decode();
+  decode_data();
   
   // 0 - length
   // 1 - layer
@@ -178,7 +178,7 @@ int Packet_idastrov1::iValue(const int unit, const int field)
   
 int Packet_idastrov1::iValue(const int unit, const char *what)
 {
-  decode();
+  decode_data();
 
   if ( strcmp(what,"NR_UNITS") == 0 )
     {
@@ -236,7 +236,7 @@ void Packet_idastrov1::dump(std::ostream &os)
       return;
     }
 
-  decode();
+  decode_data();
 
   
   os << "Nr of units: " << iValue(0, "NR_UNITS") << endl;

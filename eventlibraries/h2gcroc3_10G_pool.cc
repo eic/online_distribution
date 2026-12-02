@@ -39,7 +39,7 @@ uint64_t h2gcroc3_10G_pool::u8frombyte(const uint8_t *v)
 
 // one datagram, starting after the marker/length: 14 header bytes, then
 // 192-byte lines, the last 4 bytes are not part of any line (same
-// boundaries as Packet_idh2gcroc3_10G::decode())
+// boundaries as Packet_idh2gcroc3_10G::decode_data())
 int h2gcroc3_10G_pool::decode_datagram(const uint32_t *d, const unsigned int nbytes)
 {
   const uint8_t *b = (const uint8_t *) d;

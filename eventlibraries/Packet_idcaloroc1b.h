@@ -95,7 +95,7 @@ public:
 
 protected:
 
-  int decode();
+  int decode_data();
   int decode_packet( const unsigned int *payload, const unsigned int payload_words );
   int decode_trigger_info( const unsigned int *payload, const unsigned int payload_words );
   void groupWaveforms();

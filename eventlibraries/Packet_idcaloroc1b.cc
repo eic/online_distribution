@@ -140,7 +140,7 @@ int Packet_idcaloroc1b::decode_trigger_info( const unsigned int *payload, const 
   return 0;
 }
 
-int Packet_idcaloroc1b::decode()
+int Packet_idcaloroc1b::decode_data()
 {
   if (is_decoded) return 0;
   is_decoded = 1;
@@ -255,7 +255,7 @@ void Packet_idcaloroc1b::groupWaveforms()
 
 int Packet_idcaloroc1b::iValue(const int n, const char *what)
 {
-  decode();
+  decode_data();
 
   if ( strcmp(what,"CHANNELS") == 0 )
     {
@@ -309,7 +309,7 @@ int Packet_idcaloroc1b::iValue(const int n, const char *what)
 
 long long Packet_idcaloroc1b::lValue(const int n, const char *what)
 {
-  decode();
+  decode_data();
 
   if ( strcmp(what,"TELEMETRY") == 0 )
     {
@@ -322,7 +322,7 @@ long long Packet_idcaloroc1b::lValue(const int n, const char *what)
 
 int Packet_idcaloroc1b::iValue(const int wf, const int ch, const char *what)
 {
-  decode();
+  decode_data();
 
   if ( strcmp(what,"SAMPLESIZE") == 0 )
     {
@@ -359,7 +359,7 @@ Packet_idcaloroc1b::getFrame( const int wf, const int sample, const int ch, int 
 // comparison (unlike the "what"-variant below, see getFrame()).
 int Packet_idcaloroc1b::iValue(const int wf, const int sample, const int ch)
 {
-  decode();
+  decode_data();
 
   int localch;
   const caloroc_frame *f = getFrame(wf, sample, ch, localch);
@@ -370,7 +370,7 @@ int Packet_idcaloroc1b::iValue(const int wf, const int sample, const int ch)
 
 int Packet_idcaloroc1b::iValue(const int wf, const int sample, const int ch, const char *what)
 {
-  decode();
+  decode_data();
 
   int localch;
   const caloroc_frame *f = getFrame(wf, sample, ch, localch);
@@ -386,7 +386,7 @@ int Packet_idcaloroc1b::iValue(const int wf, const int sample, const int ch, con
 
 long long Packet_idcaloroc1b::lValue(const int wf, const int sample, const int ch)
 {
-  decode();
+  decode_data();
 
   int localch;
   const caloroc_frame *f = getFrame(wf, sample, ch, localch);
