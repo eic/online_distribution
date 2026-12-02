@@ -10,7 +10,7 @@ Packet_idrtclock::Packet_idrtclock(subevtdata_ptr data)
   _broken = 0;
 }
   
-int Packet_idrtclock::decode ()
+int Packet_idrtclock::decode_data ()
 {
   if ( is_decoded) return 0;
   is_decoded = 1;
@@ -48,7 +48,7 @@ int Packet_idrtclock::decode ()
 
 int Packet_idrtclock::iValue(const int n)
 {
-  decode();
+  decode_data();
   if (_broken) return 0;
 
   if ( n < 0 || n >=9) return 0;
@@ -57,7 +57,7 @@ int Packet_idrtclock::iValue(const int n)
 
   int Packet_idrtclock::iValue(const int n, const char * what)
 {
-  decode();
+  decode_data();
   if (_broken) return 0;
 
   if ( n >= 3) return 0;
@@ -80,7 +80,7 @@ int Packet_idrtclock::iValue(const int n)
 
 long long Packet_idrtclock::lValue(const int n, const char * what)
 {
-  decode();
+  decode_data();
   if (_broken) return 0;
   
   if (strcmp (what, "TIMEDIFF") == 0)

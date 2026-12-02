@@ -27,7 +27,7 @@ public:
   void  dump ( OSTREAM& os = COUT);  
 
 protected:
-  int decode ();
+  int decode_data ();
   int decode_line (uint8_t *);
   int parse_timeline ();
   unsigned int u4swapfrombyte(uint8_t* v);

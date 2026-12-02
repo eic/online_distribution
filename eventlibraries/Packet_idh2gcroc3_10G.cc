@@ -206,7 +206,7 @@ void Packet_idh2gcroc3_10G::close_samples(const uint64_t before)
 }
 
 
-int Packet_idh2gcroc3_10G::decode()
+int Packet_idh2gcroc3_10G::decode_data()
 {
   if (is_decoded) return 0;
   is_decoded = 1;
@@ -387,7 +387,7 @@ unsigned int Packet_idh2gcroc3_10G::crc32_frame(const uint8_t* d, const int n)
 
 int Packet_idh2gcroc3_10G::iValue(const int n, const char *what)
 {
-  decode();
+  decode_data();
   unsigned int un = n;
   
   if ( strcmp(what,"CHANNELS") == 0 )
@@ -472,7 +472,7 @@ int Packet_idh2gcroc3_10G::iValue(const int n, const char *what)
 
 int Packet_idh2gcroc3_10G::iValue(const int sample, const int ch)
 {
-  decode();
+  decode_data();
   if ( ch < 0 || ch >=_nr_channels || sample < 0) return 0;
 
   unsigned int un = sample;
@@ -484,7 +484,7 @@ int Packet_idh2gcroc3_10G::iValue(const int sample, const int ch)
 
 long long   Packet_idh2gcroc3_10G::lValue(const int wf, const int sample, const int ch)
 {
-  decode();
+  decode_data();
   if ( ch < 0 || ch >= _nr_channels || sample < 0) return 0;
   
   unsigned int ue = wf;  //preventing a warning as size() is unsigned
@@ -510,7 +510,7 @@ long long   Packet_idh2gcroc3_10G::lValue(const int wf, const int sample, const 
 
 int Packet_idh2gcroc3_10G::iValue(const int wf, const int sample, const int ch)
 {
-  decode();
+  decode_data();
   if ( ch < 0 || ch >=_nr_channels || sample < 0) return 0;
 
   // only known once we decode
@@ -536,7 +536,7 @@ int Packet_idh2gcroc3_10G::iValue(const int wf, const int sample, const int ch)
   
 int Packet_idh2gcroc3_10G::iValue(const int sample, const int ch, const char *what)
 {
-  decode();
+  decode_data();
   if ( ch < 0 || ch >=_nr_channels || sample < 0) return 0;
 
   // iValue(wf, ch, "SAMPLESIZE") - here all channels have the same samples
@@ -569,7 +569,7 @@ int Packet_idh2gcroc3_10G::iValue(const int wf, const int sample, const int ch, 
   if ( wf < 0) return 0;
 
   // now the ones where we need the decoded data
-  decode();
+  decode_data();
 
   
   
@@ -629,7 +629,7 @@ void Packet_idh2gcroc3_10G::dump(std::ostream &os)
       return;
     }
 
-  decode();
+  decode_data();
 
   /*  
   os << "Nr of samples: " << iValue(0, "SAMPLES") << endl;

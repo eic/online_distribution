@@ -224,7 +224,7 @@ int Packet_idh2gcroc3::decode_line( unsigned int d[10])
 }
 
 
-int Packet_idh2gcroc3::decode()
+int Packet_idh2gcroc3::decode_data()
 {
   if (is_decoded) return 0;
   is_decoded = 1;
@@ -328,7 +328,7 @@ unsigned int Packet_idh2gcroc3::u4swap(const unsigned int in)
 
 int Packet_idh2gcroc3::iValue(const int n, const char *what)
 {
-  decode();
+  decode_data();
   unsigned int un = n;
   
   if ( strcmp(what,"CHANNELS") == 0 )
@@ -379,7 +379,7 @@ int Packet_idh2gcroc3::iValue(const int n, const char *what)
 int Packet_idh2gcroc3::iValue(const int sample, const int ch)
 {
   if ( ch < 0 || ch >=144 || sample < 0) return 0;
-  decode();
+  decode_data();
 
   unsigned int un = sample;
   
@@ -391,7 +391,7 @@ int Packet_idh2gcroc3::iValue(const int sample, const int ch)
 int Packet_idh2gcroc3::iValue(const int event, const int sample, const int ch)
 {
   if ( ch < 0 || ch >=144 || sample < 0) return 0;
-  decode();
+  decode_data();
 
   // only known once we decode
   
@@ -417,7 +417,7 @@ int Packet_idh2gcroc3::iValue(const int event, const int sample, const int ch)
 long long   Packet_idh2gcroc3::lValue(const int wf, const int sample, const int ch)
 {
   if ( ch < 0 || ch >=144 || sample < 0) return 0;
-  decode();
+  decode_data();
   
   unsigned int ue = wf;  //preventing a warning as size() is unsigned
   if ( wf < 0 || ue > _eventlist.size() ) return 0;
@@ -445,7 +445,7 @@ long long   Packet_idh2gcroc3::lValue(const int wf, const int sample, const int 
 int Packet_idh2gcroc3::iValue(const int sample, const int ch, const char *what)
 {
   if ( ch < 0 || ch >=144 || sample < 0) return 0;
-  decode();
+  decode_data();
 
   unsigned int un = sample;
   if ( un >= waveform.size() ) return 0;
@@ -471,7 +471,7 @@ int Packet_idh2gcroc3::iValue(const int wf, const int sample, const int ch, cons
   if ( wf < 0) return 0;
 
   // now the ones where we need the decoded data
-  decode();
+  decode_data();
 
   
   
@@ -511,7 +511,7 @@ void Packet_idh2gcroc3::dump(std::ostream &os)
       return;
     }
 
-  decode();
+  decode_data();
 
   /*  
   os << "Nr of samples: " << iValue(0, "SAMPLES") << endl;
