@@ -225,11 +225,15 @@ void Packet_idcaloroc1b::groupWaveforms()
 	      int16_t diff = (int16_t) (uint16_t) (cur_ts - prev_ts);   // wraparound-safe signed step
 
 	      if ( diff > CONTIGUOUS_CLOCK || diff < -CONTIGUOUS_CLOCK)
-		startNew = true;
+		{
+		  startNew = true;
+		}
 	    }
 
 	  if ( startNew)
-	    waveforms.push_back( caloroc_waveform() );
+	    {
+	      waveforms.push_back( caloroc_waveform() );
+	    }
 
 	  waveforms.back().samples.push_back( frames[k] );
 	}
