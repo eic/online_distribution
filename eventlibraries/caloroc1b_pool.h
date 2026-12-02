@@ -13,6 +13,15 @@
 // So that this pairing by position survives links that run ahead of each
 // other, a waveform is only offered once every link that has produced
 // data so far has completed it. drain() offers whatever is left.
+//
+// The trigger timestamps from the "Trigger Info" datagrams (link 0xff)
+// come with the waveforms decoded in the same go: iValue(0, "TELEMETRY")
+// and lValue(n, "TELEMETRY") give the ones on offer, and next() drops them
+// along with the waveforms, so each one is seen once.
+//
+// LOST_DATAGRAMS and PKTNR_RESETS count, as in the Packet, the gaps and
+// backward steps of the datagrams' packet numbers - here over everything
+// decoded since the pool was made, Packet boundaries included.
 
 class caloroc1b_pool : public ROC_pool
 {
@@ -20,8 +29,12 @@ public:
   caloroc1b_pool(const unsigned int low_mark = 200, const unsigned int high_mark = 600);
   ~caloroc1b_pool() {}
 
-  // "CHANNELS", "NR_WF", "SAMPLESIZE", "LINKPRESENT" - as in the Packet
+  // "CHANNELS", "NR_WF", "SAMPLESIZE", "LINKPRESENT", "TELEMETRY" - as in the Packet
+  // "LOST_DATAGRAMS", "PKTNR_RESETS" - since the pool was made
   int    iValue(const int n, const char *what);
+
+  // "TELEMETRY" - the n-th trigger timestamp on offer, in 1/256 BX
+  long long lValue(const int n, const char *what);
 
   // "SAMPLESIZE" - samples of waveform wf in channel ch, as in the Packet
   int    iValue(const int wf, const int ch, const char *what);
@@ -83,6 +96,13 @@ protected:
   int _link_mask;
   int _channels;
   unsigned int _nr_offered;
+
+  std::vector<unsigned long long> _trigger_ts;   // on offer, 1/256 BX
+  int _previous_pktnr;
+  unsigned long long _lost_datagrams;
+  unsigned long long _pktnr_resets;
+
+  static const unsigned int TRIGGER_INFO_LINK = 0xff;
 };
 
 #endif

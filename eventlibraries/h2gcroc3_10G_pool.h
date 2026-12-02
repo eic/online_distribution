@@ -24,6 +24,7 @@ public:
   int    iValue(const int wf, const int sample, const int ch);
   int    iValue(const int wf, const int sample, const int ch, const char *what);
   long long lValue(const int wf, const int sample, const int ch);
+  long long lValue(const int n, const char *what);   // nothing yet, returns 0
 
   void dump(std::ostream &os = std::cout);
 
