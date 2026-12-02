@@ -348,13 +348,12 @@ void caloroc1b_pool::dump(std::ostream &os)
   int ntrig = iValue(0, "TELEMETRY");
   if ( ntrig)
     {
-      os << " Trigger timestamps:  " << ntrig << " (BX.fraction/256)" << endl;
+      os << " Trigger timestamps:  " << ntrig << " (in BX/256 units)" << endl;
       for ( int i = 0; i < ntrig; i++)
 	{
 	  long long t = lValue(i, "TELEMETRY");
 	  if ( i % 4 == 0) os << setw(6) << i << " |";
-	  os << "  0x" << hex << setw(12) << setfill('0') << (t >> 8) << setfill(' ') << dec
-	     << "." << setw(3) << (t & 0xff);
+	  os << "  0x" << hex << setw(16) << setfill('0') << t << setfill(' ') << dec;
 	  if ( i % 4 == 3 || i == ntrig - 1) os << endl;
 	}
     }
