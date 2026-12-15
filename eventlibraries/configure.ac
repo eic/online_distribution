@@ -81,17 +81,26 @@ AC_CHECK_FUNCS(setenv)
 dnl without -pthread: it does nothing on libtool's -nostdlib link of libEvent
 dnl (and threads are part of glibc anyway), but clang reports it as unused,
 dnl which -Werror turns into an error
-ROOTGLIBS=`root-config --glibs | sed 's/ *-pthread//'`
-ROOTINC=`root-config --incdir`
-AC_SUBST(ROOTGLIBS)
-AC_SUBST(ROOTINC)
-dnl test for root 6
-if test `root-config --version | awk '{print $1=6.?"1":"0"}'` = 1; then
-   CINTDEFS=" -noIncludePaths  -inlineInputHeader "
-   AC_SUBST(CINTDEFS)
-   AC_DEFINE(HAVE_ROOT6)
+dnl ROOT is optional: without it, libNoRootEvent, the headers and all the
+dnl tools are still built; only the dictionary libraries libEvent and
+dnl libRootmessage need ROOT
+AC_CHECK_PROG([HAVE_ROOT_CONFIG],[root-config],[yes],[no])
+if test "$HAVE_ROOT_CONFIG" = yes; then
+   ROOTGLIBS=`root-config --glibs | sed 's/ *-pthread//'`
+   ROOT_CPPFLAGS="-I`root-config --incdir`"
+   dnl test for root 6
+   if test `root-config --version | awk '{print $1=6.?"1":"0"}'` = 1; then
+      CINTDEFS=" -noIncludePaths  -inlineInputHeader "
+      AC_DEFINE(HAVE_ROOT6)
+   fi
+else
+   AC_MSG_WARN([root-config not found - building without the ROOT dictionary libraries libEvent and libRootmessage])
 fi
-AM_CONDITIONAL([MAKEROOT6],[test `root-config --version | awk '{print $1=6.?"1":"0"}'` = 1])
+AC_SUBST(ROOTGLIBS)
+AC_SUBST(ROOT_CPPFLAGS)
+AC_SUBST(CINTDEFS)
+AM_CONDITIONAL([HAVE_ROOT],[test "$HAVE_ROOT_CONFIG" = yes])
+AM_CONDITIONAL([MAKEROOT6],[test "$HAVE_ROOT_CONFIG" = yes && test `root-config --version | awk '{print $1=6.?"1":"0"}'` = 1])
 
 LZOLIB="-llzo2"
 AC_SUBST(LZOLIB)

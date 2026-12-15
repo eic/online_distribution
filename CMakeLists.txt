@@ -11,4 +11,10 @@ project(online_distribution CXX)
 # directory), or with Automake.
 
 add_subdirectory(eventlibraries)
-add_subdirectory(pmonitor)
+# pmonitor is the ROOT-based part; without ROOT only the eventlibraries are built
+find_package(ROOT QUIET)
+if(ROOT_FOUND)
+  add_subdirectory(pmonitor)
+else()
+  message(STATUS "ROOT not found - pmonitor is not built")
+endif()

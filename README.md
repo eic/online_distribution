@@ -12,7 +12,11 @@ Software to read and analyze RCDAQ data files:
 ## Requirements
 
 - a C++20 compiler (gcc or clang)
-- ROOT, built with C++20
+- ROOT, built with C++20 - optional: without it, the libraries that read
+  and decode the data (`libNoRootEvent`, `libmessage`), the headers and all
+  the command-line tools are still built, which is enough for a DAQ machine.
+  The ROOT dictionary libraries (`libEvent`, `libRootmessage`) and pmonitor
+  need ROOT. CMake and `configure` say so when they don't find it.
 - zlib, bzip2 and LZO (`liblzo2`) with their development headers
 
 ## Getting the code

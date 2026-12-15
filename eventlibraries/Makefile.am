@@ -199,7 +199,7 @@ msgheaders = \
   remote_msg_buffer.h \
   strnstr.h
 
-AM_CPPFLAGS =  -Idict-include -I$(includedir)  -I@ROOTINC@
+AM_CPPFLAGS =  -Idict-include -I$(includedir)  @ROOT_CPPFLAGS@
 
 noinst_HEADERS = \
   eventLinkDef.h \
@@ -233,14 +233,19 @@ CLEANFILES = \
 
 lib_LTLIBRARIES = \
   libmessage.la \
+  libNoRootEvent.la
+
+# the ROOT dictionary libraries only with ROOT; the tools do not need them
+if HAVE_ROOT
+lib_LTLIBRARIES += \
   libRootmessage.la \
-  libNoRootEvent.la \
   libEvent.la
 
 pcmdir = $(libdir)
 nobase_dist_pcm_DATA = \
   event_Dict_rdict.pcm \
   msg_Dict_rdict.pcm
+endif
 
 bin_PROGRAMS = \
   dpipe \

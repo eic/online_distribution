@@ -202,8 +202,13 @@ target_link_libraries(NoRootEvent PUBLIC message
 # msgLinkDef.h mark every class "-!;" (no auto-Streamer): these classes
 # are only ever consumed in-memory, never (de)serialized, so the
 # dictionary exists for TClass/interactive-CINT use, not I/O.
+#
+# ROOT is optional: without it, libNoRootEvent, the headers and all the
+# command line tools (which only need libNoRootEvent) are still built -
+# enough for a DAQ machine that has no ROOT.
 # ----------------------------------------------------------------------
-find_package(ROOT REQUIRED)
+find_package(ROOT QUIET)
+if(ROOT_FOUND)
 
 # ROOT_GENERATE_DICTIONARY looks up headers via the current directory's
 # plain INCLUDE_DIRECTORIES property, not target_include_directories()
@@ -269,6 +274,12 @@ target_include_directories(Event PUBLIC
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/Event>)
 target_link_libraries(Event PUBLIC NoRootEvent Rootmessage ROOT::Core)
 
+set(EVENTLIB_LIBRARIES NoRootEvent message Event Rootmessage)
+else()
+  message(STATUS "ROOT not found - building without the ROOT dictionary libraries libEvent and libRootmessage; libNoRootEvent and the tools do not need ROOT")
+  set(EVENTLIB_LIBRARIES NoRootEvent message)
+endif()
+
 # ----------------------------------------------------------------------
 # bin_PROGRAMS in Makefile.am
 # ----------------------------------------------------------------------
@@ -327,19 +338,21 @@ set(EVENTLIB_INSTALL_HEADERS
 # the same version numbers as the Automake (libtool) build: libX.so.0.0.0,
 # with libX.so.0 and libX.so pointing to it. Programs record libX.so.0, so
 # programs linked against either build run with the other one.
-set_target_properties(NoRootEvent message Event Rootmessage PROPERTIES
+set_target_properties(${EVENTLIB_LIBRARIES} PROPERTIES
   VERSION 0.0.0 SOVERSION 0)
 
-install(TARGETS NoRootEvent message Event Rootmessage ${EVENTLIB_TOOLS}
+install(TARGETS ${EVENTLIB_LIBRARIES} ${EVENTLIB_TOOLS}
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES
-  ${CMAKE_CURRENT_BINARY_DIR}/libEvent_rdict.pcm
-  ${CMAKE_CURRENT_BINARY_DIR}/libEvent.rootmap
-  ${CMAKE_CURRENT_BINARY_DIR}/libRootmessage_rdict.pcm
-  ${CMAKE_CURRENT_BINARY_DIR}/libRootmessage.rootmap
-  DESTINATION ${CMAKE_INSTALL_LIBDIR})
+if(ROOT_FOUND)
+  install(FILES
+    ${CMAKE_CURRENT_BINARY_DIR}/libEvent_rdict.pcm
+    ${CMAKE_CURRENT_BINARY_DIR}/libEvent.rootmap
+    ${CMAKE_CURRENT_BINARY_DIR}/libRootmessage_rdict.pcm
+    ${CMAKE_CURRENT_BINARY_DIR}/libRootmessage.rootmap
+    DESTINATION ${CMAKE_INSTALL_LIBDIR})
+endif()
 # nested under Event/, matching Automake's pkgincludedir ($(includedir)/Event,
 # from AC_INIT(Event,...)) - pmonitor.h and other real consumers use
 # #include <Event/Event.h>, not a flat #include <Event.h>.
