@@ -119,6 +119,7 @@ allheaders = \
   Packet_idh2gcroc3.h \
   Packet_idh2gcroc3_10G.h \
   Packet_idcaloroc1b.h \
+  Packet_idtfgenerator.h \
   Packet_idastrov1.h \
   Packet_A.h \
   packet.h \
@@ -174,6 +175,7 @@ allsources = \
   Packet_idh2gcroc3.cc \
   Packet_idh2gcroc3_10G.cc \
   Packet_idcaloroc1b.cc \
+  Packet_idtfgenerator.cc \
   Packet_idastrov1.cc \
   Packet_A.cc \
   oncs_mnemonic.cc \

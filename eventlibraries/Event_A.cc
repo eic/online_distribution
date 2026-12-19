@@ -283,6 +283,11 @@ Packet *Event_A::makePacket(PHDWORD *pp, const int hitFormat)
 	Packet_idcaloroc1b( sevt_ptr );
       break;
 
+    case (IDTFGENERATOR):
+      return new
+	Packet_idtfgenerator( sevt_ptr );
+      break;
+
     case (IDASTROV1):
       return new
 	Packet_idastrov1( sevt_ptr );

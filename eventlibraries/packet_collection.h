@@ -23,3 +23,4 @@
 #include "Packet_idh2gcroc3_10G.h"
 #include "Packet_idcaloroc1b.h"
 #include "Packet_idastrov1.h"
+#include "Packet_idtfgenerator.h"
